@@ -1,0 +1,24 @@
+{
+    "editor.tokenColorCustomizations": {
+        "textMateRules": [
+            {
+                "scope": [
+                    "entity.name.type.class", // clases como PaymentsService
+                    "support.class", // tipos nativos como number
+                    "support.type", // tipos definidos
+                    "variable.other.readwrite.ts", // uso de tipos en variables
+                    "meta.type.annotation.ts", // parte derecha de anotaciones de tipo
+                    "meta.type.parameters.ts", // tipos en parámetros
+                    "entity.name.type.module.ts", // módulos importados
+                    "entity.name.type.namespace.ts", // nombres de namespace
+                    "meta.import.ts", // importaciones
+                    "meta.decorator.ts", // decoradores como @Injectable
+                    "storage.type.ts" // tipo 'class', 'interface', etc.
+                ],
+                "settings": {
+                    "foreground": "#FFCB6B"
+                }
+            }
+        ]
+    }
+}
