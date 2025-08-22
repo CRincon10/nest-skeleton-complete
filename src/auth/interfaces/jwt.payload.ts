@@ -4,4 +4,4 @@ export interface JwtPayload {
     purpose?: JwtPayloadWithPurpose;   // Propósito del token: 'login', 'email-confirmation', 'password-reset', etc.
 }
 
-export type JwtPayloadWithPurpose = 'login' | 'email-confirmation' | 'password-reset' | 'refresh-token';
+export type JwtPayloadWithPurpose = 'login' | 'email-confirmation' | 'password-reset' | 'refresh-token' | 'websocket-connection';
