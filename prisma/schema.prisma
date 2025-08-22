@@ -9,81 +9,116 @@ datasource db {
 }
 
 // Cuenta general 
-model AccountGeneralCompany {
+model MasterCompanyAccount {
     id                                          String @id @default(uuid())
-    name                                        String
-    documentNumber                              String
-    nit                                         String @unique
-    address                                     String?
+    name                                        String @db.VarChar(255)
+    documentNumber                              String @db.VarChar(50)
+    nit                                         String @unique @db.VarChar(20)
+    address                                     String? @db.Text
     city                                        Json?
     state                                       Json?
-    phoneNumber                                 String?
-    email                                       String? @unique
+    phoneNumber                                 String? @db.VarChar(20)
+    email                                       String? @unique @db.VarChar(320)
     createdAt                                   DateTime @default(now())
-    updatedAt                                   DateTime?
-    userOwnerId                                 String?
-    userOwnerName                               String?
+    updatedAt                                   DateTime? @updatedAt
+    userOwnerId                                 String? @db.VarChar(255)
+    userOwnerName                               String? @db.VarChar(255)
 
     //Relación con los usuarios que pertenecen a la cuenta
-    users                                       Users[] @relation("UsersToCompanyAccount")
+    users                                       Users[] @relation("UsersToMasterCompanyAccount")
     // Relación con las empresas que pertenecen a la cuenta
-    companies                                   Companies[] @relation("AccountGeneralCompany")
+    accountCompanies                            AccountCompanies[] @relation("AccountCompaniesToMasterAccount")
     // Relación con las cuentas internas de la empresa
-    internalAccounts                            InternalCompanyAccounts[] @relation("AccountGeneralInternalCompany")
+    internalAccountCompanies                    InternalAccountCompanies[] @relation("InternalAccountCompaniesToMasterAccount")
     // Relación con las notificaciones de la cuenta
-    notifications                               Notifications[] @relation("NotificationAccountGeneralCompany")
+    notifications                               Notifications[] @relation("NotificationsToMasterAccount")
     //Relación con la validación de documentos
-    userDocumentsValidation                     UserDocumentsValidation[] @relation("UserDocumentsValidation")
+    userDocumentsValidation                     UserDocumentsValidation[] @relation("UserDocumentsValidationMasterAccount")
+    //relación con las requerimientos de operación OperationalServiceRequested
+    operationalServiceRequested                 OperationalServiceRequested[] @relation("OperationalServiceRequestedMasterAccount")
+    // Relación con los servicios operacionales del equipo de carga
+    operationalServicesTeam                     OperationalServicesTeam[] @relation("OperationalServicesTeamMasterAccount")
+    // Relación con los servicios completados
+    completedOperationService                   CompletedOperationService[] @relation("CompletedOperationServiceMasterAccount")
+    // Relación con los informes de resumen de operaciones
+    operationSummaryReport                      OperationSummaryReport[] @relation("OperationSummaryReportMasterAccount")
+    // Relación con las órdenes de servicio
+    orderService                                OrderService[] @relation("OrderServiceMasterAccount")
+    // Relación con OperationRequirementAssistant
+    operationRequirementAssistant                OperationRequirementAssistant[] @relation("OperationRequirementAssistantMasterAccount")
+    // Relación con los pagos realizados por la empresa
+    payments                                    Payments[] @relation("PaymentsMasterAccount")
+    // Relación con los pagos de nómina de los auxiliares de operación
+    paymentsServiceAssistant                    PaymentsServiceAssistant[] @relation("PaymentsServiceAssistantMasterAccount")
+    // Relación con los archivos o imágenes de la cuenta general
+    files                                       CloudFiles[] @relation("FilesAccountGeneralAccount")
+    // Relación con AssistantCompletedService
+    assistantCompletedServices                  AssistantCompletedService[] @relation("AssistantCompletedServiceMasterAccount")
+    //relación con PayrollServiceAssistant
+    payrollServiceAssistant                     PayrollServiceAssistant[] @relation("PayrollServiceAssistantMasterAccount")
+
+    @@index([nit]) // Para búsquedas rápidas por NIT
+    @@index([email]) // Para búsquedas por email
+    @@index([userOwnerId]) // Para consultas por propietario
+    @@index([createdAt]) // Para ordenamiento temporal
+    @@index([name, nit]) // Índice compuesto para búsquedas frecuentes
 }
 
 //Usuarios del sistema
 model Users {
     id                                          String @id @default(uuid())
-    completeName                                String
-    documentIdentificationType                  String
-    documentIdentificationNumber                String @unique
+    fullName                                    String @db.VarChar(255)
+    isActive                                    Boolean @default(true) 
+    documentIdentificationType                  String @db.VarChar(50)
+    documentIdentificationNumber                String @unique @db.VarChar(50)
     type                                        UserType @default(cargoAssistant)
-    email                                       String @unique
-    phoneNumber                                 String @unique
-    password                                    String?
-    address                                     String?
+    email                                       String @unique @db.VarChar(320)
+    phoneNumber                                 String @unique @db.VarChar(20)
+    password                                    String? @db.VarChar(255)
+    address                                     String? @db.Text
     city                                        Json?
     state                                       Json?
     permissions                                 String[]
     createdAt                                   DateTime @default(now())
-    updatedAt                                   DateTime?
+    updatedAt                                   DateTime? @updatedAt
     status                                      UserStatus @default(enabled)
-    firebaseTokenId                             String?
-    firebaseProviderName                        String?
+    firebaseTokenId                             String? @db.VarChar(255)
+    firebaseProviderName                        String? @db.VarChar(100)
     emailValidated                              Boolean @default(false)
 
-    //Relación con la cuenta de la compañía a la que pertenece
-    companyAccountId                            String
-    companyAccountName                          String
-    companyAccount                              AccountGeneralCompany? @relation("UsersToCompanyAccount", fields: [companyAccountId], references: [id])
+    //Relación con la cuenta general o compañía a la que pertenece
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("UsersToMasterCompanyAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
     //datos de empresa a la que pertenece
-    companyId                                   String?
-    companyName                                 String?
-    //un usuario puede pertenecer a varias empresas
-    company                                     Companies? @relation("UserCompany", fields: [companyId], references: [id])
+    accountCompanyId                            String?
+    accountCompanyName                          String? @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("UserCompany", fields: [accountCompanyId], references: [id], onDelete: SetNull)
     //Datos de perfil
+    imageId                                     String? @unique
     image                                       CloudFiles? @relation("ImageUser") 
     //Relación con usuario que lo creo o usuarios que ha creado
     userCreatorId                               String?
-    userCreator                                 Users? @relation("UserCreator", fields: [userCreatorId], references: [id])
+    userCreator                                 Users? @relation("UserCreator", fields: [userCreatorId], references: [id], onDelete: SetNull)
     createdUsers                                Users[] @relation("UserCreator")
     // Relación con requerimientos de operación donde este usuario es asistente
     operationRequirements                       OperationRequirementAssistant[] // Relación uno a muchos
-    //Relación a los servicios que presta CargoServiceAssistants
-    cargoServices                               OperationalServicesTeam[] @relation("CargoServiceAssistants") // Relación uno a muchos con servicios
+    //Relación a los servicios que presta ServiceAssistants
+    cargoServices                               OperationalServicesTeam[] @relation("ServiceAssistants") // Relación uno a muchos con servicios
      // Relación con servicios completados
     completedServices                           AssistantCompletedService[] @relation("AssistantToCompletedServices")
     // Relación con la validación de documentos del usuario
+    requiredDocumentsValidation                 Boolean @default(true) // Indica si el usuario requiere validación de documentos
     userDocumentsValidation                     UserDocumentsValidation[] @relation("UserDocumentValidationUser")
     // Relación con las notificaciones del usuario
     notifications                               Notifications[] @relation("NotificationsUser")
 
-    @@index([documentIdentificationNumber, email, phoneNumber, userCreatorId, companyId])
+    @@index([documentIdentificationNumber, userCreatorId, accountCompanyId])
+    @@index([isActive, type]) // Para autenticación y filtros
+    @@index([email, isActive]) // Para login por email
+    @@index([phoneNumber, isActive]) // Para login por teléfono
+    @@index([masterCompanyAccountId, type, status]) // Para consultas por empresa
+    @@index([imageId]) // Para consultas de perfil con imagen
 }
 
 // Modelo para almacenar la validación de documentos del usuario
@@ -91,7 +126,7 @@ model UserDocumentsValidation {
     id                                          String @id @default(uuid())
     status                                      UserDocumentStatus @default(pending)
     createdAt                                   DateTime @default(now())
-    updatedAt                                   DateTime?
+    updatedAt                                   DateTime? @updatedAt
     idDocumentFrontImage                        CloudFiles? @relation("IdDocumentFrontImage")
     idDocumentBackImage                         CloudFiles? @relation("IdDocumentBackImage")
     idBankCertificationImage                    CloudFiles? @relation("BankCertificationImage")
@@ -99,116 +134,124 @@ model UserDocumentsValidation {
     idDocumentBackImageValidated                Boolean   @default(false)
     idBankCertificationValidated                Boolean   @default(false)
     validationRequiereChanges                   Boolean   @default(false)
-    changesRequired                             String?
+    changesRequired                             String? @db.Text
 
-    companyAccountId                            String
-    companyAccountName                          String
-    companyAccount                              AccountGeneralCompany? @relation("UserDocumentsValidation", fields: [companyAccountId], references: [id])
+    // Relación con la cuenta general a la que pertenece la validación
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("UserDocumentsValidationMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
 
     // Relación con el usuario que creó la validación
     userCreatorId                               String?
-    userCreatorName                             String?
+    userCreatorName                             String? @db.VarChar(255)
     //relación con el usuario al que pertenecen los documentos
     userId                                      String
-    user                                        Users @relation("UserDocumentValidationUser", fields: [userId], references: [id])
+    user                                        Users @relation("UserDocumentValidationUser", fields: [userId], references: [id], onDelete: Cascade)
 
-    @@index([userId, userCreatorId, status, createdAt])
+    @@index([userId, userCreatorId, createdAt])
+    @@index([masterCompanyAccountId, status]) // Para consultas por empresa y estado
+    @@index([status, validationRequiereChanges]) // Para filtros de validación pendiente
 }
 
 // Modelo para almacenar los servicios operacionales solicitados
 model OperationalServiceRequested {
     id                                          String   @id @default(uuid())
-    name                                        String                       
-    description                                 String?               
-    address                                     String                    
+    name                                        String @db.VarChar(255)                      
+    description                                 String? @db.Text              
+    address                                     String @db.Text                   
     city                                        Json                         
     state                                       Json                        
-    scheduleHour                                String               
+    scheduleHour                                String @db.VarChar(20)               
     scheduleDate                                DateTime             
     operationalAssistantQty                     Int       
-    specialRequirements                         String?    
-    companyAccountId                            String
-    companyAccountName                          String
+    specialRequirements                         String? @db.Text    
 
     // Información del solicitante
     userCreatorId                               String              
-    userCreatorName                             String            
-    // Información de la empresa
-    companyId                                   String                      
-    companyName                                 String                    
+    userCreatorName                             String @db.VarChar(255)           
     // Cuenta interna
     internalAccountId                           String?                       
-    internalAccountName                         String?
+    internalAccountName                         String? @db.VarChar(255)
     // Información de contacto
-    contactName                                 String                   
-    contactPhone                                String                  
+    contactName                                 String @db.VarChar(255)                   
+    contactPhone                                String @db.VarChar(20)                  
     // Información del vehículo y conductor
-    vehiclePlate                                String?                 
-    driverName                                  String?                   
-    driverDocumentNumber                        String?
-    driverPhoneNumber                           String?
+    vehiclePlate                                String? @db.VarChar(20)                
+    driverName                                  String? @db.VarChar(255)                   
+    driverDocumentNumber                        String? @db.VarChar(50)
+    driverPhoneNumber                           String? @db.VarChar(20)
     // Información del supervisor
-    supervisorName                              String?
-    supervisorDocumentNumber                    String?
-    supervisorPhoneNumber                       String?        
+    supervisorName                              String? @db.VarChar(255)
+    supervisorDocumentNumber                    String? @db.VarChar(50)
+    supervisorPhoneNumber                       String? @db.VarChar(20)        
     // Estado del servicio
     status                                      OperationalServiceStatus @default(pending)
     // Fechas del proceso
     dateCreatedAt                               DateTime  @default(now())
-    dateUpdatedAt                               DateTime?                
+    dateUpdatedAt                               DateTime? @updatedAt
     dateCancelledAt                             DateTime?              
     dateAcceptedAt                              DateTime?               
     dateScheduledAt                             DateTime?              
     serviceType                                 ServiceType @default(cargoAssistant)                
     cargoServices                               OperationalServicesTeam[] @relation("OperationalService") // Relación uno a muchos con servicios
 
-    @@index([companyAccountId, companyId, internalAccountId, status, dateCreatedAt])
+    //relación con la compañía general a la que pertenece
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("OperationalServiceRequestedMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    // Relación con la compañía a la que pertenece
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("CompanyToOperationalServiceRequested", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+
+    @@index([masterCompanyAccountId, accountCompanyId, internalAccountId, dateCreatedAt])
+    @@index([serviceType, status]) // Para filtros por tipo de servicio
+    @@index([userCreatorId, status, dateCreatedAt]) // Para servicios por usuario
 }
 
 // Modelo para almacenar los servicios operacionales del equipo de carga 
 // Este modelo representa el equipo o cuadrilla que se arma para realizar o cumplir con la solicitud de servicio de carga
 model OperationalServicesTeam {
     id                                          String   @id @default(uuid())
-    number                                      String?
-    description                                 String?
-    address                                     String
-    additionalAddressDescription                String?
+    number                                      String? @db.VarChar(100)
+    description                                 String? @db.Text
+    address                                     String @db.Text
+    additionalAddressDescription                String? @db.Text
     city                                        Json
     state                                       Json
     createdAt                                   DateTime  @default(now())
-    updatedAt                                   DateTime?
-    specialRequirements                         String?
+    updatedAt                                   DateTime? @updatedAt
+    specialRequirements                         String? @db.Text
     status                                      CargoServiceStatus @default(pending)
-    statusReason                                String?
+    statusReason                                String? @db.Text
     acceptedTerms                               Boolean?
-    companyAccountId                            String
-    companyAccountName                          String
     
     //tipo de servicio
     serviceType                                 ServiceType @default(cargoAssistant)
     //campos de aceptación de servicio
     serviceAcceptedUserId                       String?
-    serviceAcceptedUserName                     String?
+    serviceAcceptedUserName                     String? @db.VarChar(255)
     serviceAcceptedDate                         DateTime?
     //campos de programación de servicio
     serviceScheduledUserId                      String?
-    serviceScheduledUserName                    String?
+    serviceScheduledUserName                    String? @db.VarChar(255)
     serviceScheduledDate                        DateTime?
     //campos rechazo de servicio
     serviceRejectedUserId                       String?
-    serviceRejectedUserName                     String?
+    serviceRejectedUserName                     String? @db.VarChar(255)
     serviceRejectedDate                         DateTime?
     //campos de cancelación de servicio
     serviceCancellationUserId                   String?
-    serviceCancellationUserName                 String?
+    serviceCancellationUserName                 String? @db.VarChar(255)
     serviceCancellationDate                     DateTime?
     //campos de inicio de servicio
     serviceStartUserId                          String?
-    serviceStartUserName                        String?
+    serviceStartUserName                        String? @db.VarChar(255)
     serviceStartDate                            DateTime?
     //campos de finalización de servicio
     serviceEndUserId                            String?
-    serviceEndUserName                          String?
+    serviceEndUserName                          String? @db.VarChar(255)
     serviceEndDate                              DateTime?
     // Campo que indica si el servicio se pagará (ej. a los auxiliares)
     shouldBePaid                                Boolean @default(false)
@@ -216,98 +259,113 @@ model OperationalServicesTeam {
     shouldBeCharged                             Boolean @default(false)
     //usuario que abrió el servicio
     userOpenedId                                String?
-    userOpenedName                              String?
+    userOpenedName                              String? @db.VarChar(255)
     //Usuario que solicito el servicio
     userCreatorId                               String?
-    userCreatorName                             String
+    userCreatorName                             String @db.VarChar(255)
     //campos de programación de servicio
-    driverName                                  String?
-    driverDocumentNumber                        String?
-    driverPhoneNumber                           String?
-    supervisorName                              String?
-    supervisorDocumentNumber                    String?
-    supervisorPhoneNumber                       String?
+    driverName                                  String? @db.VarChar(255)
+    driverDocumentNumber                        String? @db.VarChar(50)
+    driverPhoneNumber                           String? @db.VarChar(20)
+    supervisorName                              String? @db.VarChar(255)
+    supervisorDocumentNumber                    String? @db.VarChar(50)
+    supervisorPhoneNumber                       String? @db.VarChar(20)
 
     //***RELATIONS***
     //relación con la solicitud
     operationalRequestedId                      String
-    operationalRequested                        OperationalServiceRequested @relation("OperationalService", fields: [operationalRequestedId], references: [id])
+    operationalRequested                        OperationalServiceRequested @relation("OperationalService", fields: [operationalRequestedId], references: [id], onDelete: Cascade)
+    //relación con la cuenta general a la que pertenece
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("OperationalServicesTeamMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
      //relación con la compañía a la que pertenece
-    companyId                                   String?
-    companyName                                 String?
-    company                                     Companies? @relation("CompanyToCargoServices", fields: [companyId], references: [id])
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("CompanyToCargoServices", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+    //relación con las cuentas internas de la compañía
     internalAccountId                           String?
-    internalAccount                             InternalCompanyAccounts? @relation("InternalAccountId", fields: [internalAccountId], references: [id])
+    internalAccount                             InternalAccountCompanies? @relation("InternalAccountId", fields: [internalAccountId], references: [id], onDelete: SetNull)
     //relación con imágenes o archivos
     files                                       CloudFiles[] @relation("FilesCargoService")
     // relación con usuarios asignados al servicio
-    CargoServiceAssistants                      Users[] @relation("CargoServiceAssistants")
+    ServiceAssistants                           Users[] @relation("ServiceAssistants")
     //Relación con los servicios completados
     completedCargoServices                      AssistantCompletedService[] @relation("CompletedServiceToCargoService")
 
-    @@index([userCreatorId, userOpenedId, operationalRequestedId, companyId, internalAccountId])
+    @@index([userCreatorId, userOpenedId, operationalRequestedId, accountCompanyId, internalAccountId])
+    @@index([masterCompanyAccountId, status, createdAt]) // Para consultas de servicios por empresa
+    @@index([status, serviceType]) // Para filtros rápidos
+    @@index([serviceStartDate, serviceEndDate]) // Para reportes de tiempo
+    @@index([status, serviceStartDate]) // Para servicios activos por fecha
 }
 
 //Modelo para almacenar los servicios completados
 model CompletedOperationService {
     id                                          String   @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    number                                      String
-    companyId                                   String
-    companyName                                 String
+    number                                      String @db.VarChar(100)
     dateCompleteAt                              DateTime
-    cityName                                    String
-    address                                     String
-    requester                                   String
-    vehiclePlate                                String?
-    warehouseService                            String?
-    day                                         String
-    cargoAssistantName                          String
+    cityName                                    String @db.VarChar(255)
+    address                                     String @db.Text
+    requester                                   String @db.VarChar(255)
+    vehiclePlate                                String? @db.VarChar(20)
+    warehouseService                            String? @db.VarChar(255)
+    day                                         String @db.VarChar(50)
+    cargoAssistantName                          String @db.VarChar(255)
     cargoAssistantId                            String
-    observations                                String?
+    observations                                String? @db.Text
 
-    //Relación con la compañía a la que pertenece el servicio
-    internalCompanyId                           String
-    internalAccount                             InternalCompanyAccounts? @relation("CompletedOperationService", fields: [internalCompanyId], references: [id])
+    //relación con la cuenta general a la que pertenece
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("CompletedOperationServiceMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    //Relación con la cuenta a la que pertenece el servicio
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("CompletedOperationService", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+
+    //Relación con la compañía interna a la que pertenece el servicio
+    internalaccountCompanyId                           String
+    internalAccount                             InternalAccountCompanies? @relation("CompletedOperationService", fields: [internalaccountCompanyId], references: [id], onDelete: Cascade)
     //Relación con el OperationSummaryReport
     operationSummaryReportId                    String?
-    operationSummaryReport                      OperationSummaryReport? @relation("OperationSummaryReport", fields: [operationSummaryReportId], references: [id])
+    operationSummaryReport                      OperationSummaryReport? @relation("OperationSummaryReport", fields: [operationSummaryReportId], references: [id], onDelete: SetNull)
 
-    @@index([companyAccountId, companyId, internalCompanyId, cargoAssistantId, dateCompleteAt])
+    @@index([masterCompanyAccountId, accountCompanyId, internalaccountCompanyId, cargoAssistantId, dateCompleteAt])
+    @@index([dateCompleteAt]) // Para ordenamiento por fecha
+    @@index([cargoAssistantId, dateCompleteAt]) // Para reportes por auxiliar
 }
 
 // Modelo para almacenar las empresas que pertenecen a una cuenta general
-model Companies {
+model AccountCompanies {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    name                                        String
-    nit                                         String @unique
-    address                                     String?
+    name                                        String @db.VarChar(255)
+    nit                                         String @unique @db.VarChar(20)
+    address                                     String? @db.Text
     city                                        Json?
     state                                       Json?
-    phoneNumber                                 String?
-    email                                       String? @unique
+    phoneNumber                                 String? @db.VarChar(20)
+    email                                       String? @unique @db.VarChar(320)
     createdAt                                   DateTime @default(now())
-    updatedAt                                   DateTime?
-    
-    //tarifa
+    updatedAt                                   DateTime? @updatedAt
     rate                                        Float?
-    rateType                                    String? //porcentaje o valor fijo
+    rateType                                    String? @db.VarChar(50) //porcentaje o valor fijo
     rateValue                                   Float? //valor de la tarifa
-    rateDescription                             String? //descripcion de la tarifa
+    rateDescription                             String? @db.Text //descripcion de la tarifa
 
     // Relación uno a muchos con Users
     users                                       Users[] @relation("UserCompany") 
     // Relación uno a muchos con servicios
     cargoServices                               OperationalServicesTeam[] @relation("CompanyToCargoServices") 
     // Relación uno a muchos con cuentas
-    accountsInternal                            InternalCompanyAccounts[] @relation("CompanyAccounts")
+    accountsInternal                            InternalAccountCompanies[] @relation("CompanyAccounts")
     // Relación uno a muchos con informes de operaciones 
     operationSummaryReport                      OperationSummaryReport[] @relation("OperationSummaryReport") 
     //Relación con la compañía a la que pertenece
-    companyAccount                              AccountGeneralCompany? @relation("AccountGeneralCompany", fields: [companyAccountId], references: [id])
+    masterCompanyAccountId                      String //id de la cuenta general a la que pertenece
+    masterCompanyAccountName                    String? @db.VarChar(255) //nombre de la cuenta general a la que pertenece
+    masterCompanyAccount                        MasterCompanyAccount? @relation("AccountCompaniesToMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
     //Relación con el orderService OrderServiceCompany
     orderService                                OrderService[] @relation("OrderServiceCompany")
     //Relación con los pagos
@@ -316,24 +374,38 @@ model Companies {
     paymentsServiceAssistant                    PaymentsServiceAssistant[] @relation("PaymentsCompany")
     //Relación con las notificaciones de la compañía
     notifications                               Notifications[] @relation("NotificationsCompany")
+    // Relación con los servicios operacionales solicitados
+    operationalServiceRequested                 OperationalServiceRequested[] @relation("CompanyToOperationalServiceRequested")
+    // Relación con los servicios operacionales del equipo de carga CompletedOperationService
+    completedOperationService                   CompletedOperationService[] @relation("CompletedOperationService")
+    // Relación con CompanyToOperationRequirementAssistant
+    operationalRequirementAssistant             OperationRequirementAssistant[] @relation("CompanyToOperationRequirementAssistant")
+    // Relación con los archivos o imágenes de la compañía
+    files                                       CloudFiles[] @relation("FilesAccount")
+    // Relación con los PayrollServiceAssistant
+    payrollServiceAssistant                     PayrollServiceAssistant[] @relation("PayrollServiceAssistant")
+    // Relación con los servicios completados por auxiliares
+    assistantCompletedServices                  AssistantCompletedService[] @relation("AssistantCompletedService")
 
-    @@index([companyAccountId, name, nit, email, phoneNumber])
+    @@index([masterCompanyAccountId, name, nit, email, phoneNumber])
+    @@index([nit]) // Para búsquedas rápidas por NIT
+    @@index([masterCompanyAccountId, name]) // Para listados de empresas
 }
 
 // Modelo para almacenar las cuentas internas de la empresa
-model InternalCompanyAccounts  {
+model InternalAccountCompanies  {
     id                                          String @id @default(uuid())
-    companyAccountName                          String
-    name                                        String
-    documentNumber                              String
+    name                                        String @db.VarChar(255)
+    documentNumber                              String @db.VarChar(50)
     
     //Relación con la cuenta general de la compañía
-    companyAccountId                            String
-    companyName                                 String
-    companyAccount                              AccountGeneralCompany? @relation("AccountGeneralInternalCompany", fields: [companyAccountId], references: [id])
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("InternalAccountCompaniesToMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
     // Relación con la compañía a la que pertenece
-    companyId                                   String
-    company                                     Companies @relation("CompanyAccounts", fields: [companyId], references: [id])
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies @relation("CompanyAccounts", fields: [accountCompanyId], references: [id], onDelete: Cascade)
     //Relación con los servicios operacionales del equipo de carga
     cargoService                                OperationalServicesTeam[] @relation("InternalAccountId")
     // Relación con los servicios completados
@@ -341,14 +413,12 @@ model InternalCompanyAccounts  {
     // Relación con las notificaciones de la cuenta interna
     notifications                               Notifications[] @relation("NotificationsInternalAccount")
 
-    @@index([companyAccountId, name, documentNumber, companyId])
+    @@index([masterCompanyAccountId, name, documentNumber, accountCompanyId])
 }
 
 // Modelo para almacenar los informes de resumen de operaciones
 model OperationSummaryReport {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
     dateStart                                   DateTime
     dateEnd                                     DateTime
     totalServices                               Int
@@ -360,125 +430,155 @@ model OperationSummaryReport {
     totalOverdueServices                        Int
     totalScheduledServices                      Int
 
+    //Relación con la cuenta general a la que pertenece el informe
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("OperationSummaryReportMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
     // Relación con la empresa a la que pertenece el informe
-    companyId                                   String?
-    company                                     Companies? @relation("OperationSummaryReport", fields: [companyId], references: [id])
-    companyName                                 String?
+    accountCompanyId                            String
+    accountCompany                              AccountCompanies @relation("OperationSummaryReport", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+    accountCompanyName                          String? @db.VarChar(255)
     //Relación con cada uno de los CompletedOperationService
     completedOperationService                   CompletedOperationService[] @relation("OperationSummaryReport")
     //Relación con el OrderService
     orderService                                OrderService[] @relation("OperationSummaryReport")
-    
-    @@index([companyAccountId, companyId, dateStart, dateEnd])
+
+    @@index([masterCompanyAccountId, accountCompanyId, dateStart, dateEnd])
+    @@index([dateStart, dateEnd]) // Para consultas por rango de fechas
 }
 
 model OrderService {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    orderNumber                                 String?
+    orderNumber                                 String? @db.VarChar(100)
     orderDate                                   DateTime?
     orderStatus                                 OrderServiceStatus @default(pending)
-    orderDescription                            String?
+    orderDescription                            String? @db.Text
     orderTotal                                  Float?
     orderTotalPaid                              Float?
     orderTotalPending                           Float?
     orderTotalOverdue                           Float?
     orderTotalRejected                          Float?
 
+    //Relación con la cuenta general a la que pertenece la orden
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("OrderServiceMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
     //files
     files                                       CloudFiles[] @relation("FileOrderService")
     // Relación con la empresa a la que pertenece la orden
-    companyId                                   String?
-    company                                     Companies? @relation("OrderServiceCompany", fields: [companyId], references: [id])
+    accountCompanyId                            String?
+    accountCompanyName                          String? @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("OrderServiceCompany", fields: [accountCompanyId], references: [id], onDelete: SetNull)
     //Relación con el OperationSummaryReport
     operationSummaryReportId                    String?
-    operationSummaryReport                      OperationSummaryReport? @relation("OperationSummaryReport", fields: [operationSummaryReportId], references: [id])
+    operationSummaryReport                      OperationSummaryReport? @relation("OperationSummaryReport", fields: [operationSummaryReportId], references: [id], onDelete: SetNull)
     // Relación con el usuario que creó la orden
     userCreatorId                               String?
-    userCreatorName                             String?
+    userCreatorName                             String? @db.VarChar(255)
 
-    @@index([companyAccountId, companyId, orderNumber, orderStatus, userCreatorId])
+    @@index([masterCompanyAccountId, accountCompanyId, orderNumber, orderStatus, userCreatorId])
+    @@index([orderStatus, orderDate]) // Para consultas por estado y fecha
+    @@index([masterCompanyAccountId, orderStatus]) // Para consultas por empresa y estado
 }
 
 // Modelo para almacenar los requerimientos a los auxiliares de operación.
 model OperationRequirementAssistant {
     id                                          String   @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    address                                     String
-    additionalAddressDescription                String?
-    cityName                                    String
-    stateName                                   String
+    address                                     String @db.Text
+    additionalAddressDescription                String? @db.Text
+    cityName                                    String @db.VarChar(255)
+    stateName                                   String @db.VarChar(255)
     createdAt                                   DateTime  @default(now())
-    updatedAt                                   DateTime?
-    specialRequirements                         String?
-    scheduleHour                                String               
+    updatedAt                                   DateTime? @updatedAt
+    specialRequirements                         String? @db.Text
+    scheduleHour                                String @db.VarChar(20)              
     scheduleDate                                DateTime
-    internalOperationName                       String?
-    driverName                                  String?
-    driverPhoneNumber                           String?
-    driverDocumentNumber                        String?
-    supervisorName                              String?
-    supervisorPhoneNumber                       String?
-    supervisorDocumentNumber                    String?
-    vehiclePlate                                String?
+    internalOperationName                       String? @db.VarChar(255)
+    driverName                                  String? @db.VarChar(255)
+    driverPhoneNumber                           String? @db.VarChar(20)
+    driverDocumentNumber                        String? @db.VarChar(50)
+    supervisorName                              String? @db.VarChar(255)
+    supervisorPhoneNumber                       String? @db.VarChar(20)
+    supervisorDocumentNumber                    String? @db.VarChar(50)
+    vehiclePlate                                String? @db.VarChar(20)
     dateStartService                            DateTime?
     dateEndService                              DateTime?
     dateCancelledAt                             DateTime?
     dateAcceptedAt                              DateTime?
-    urlImageStartService                        String?
-    urlImageEndService                          String?
-    observations                                String?
+    urlImageStartService                        String? @db.Text
+    urlImageEndService                          String? @db.Text
+    observations                                String? @db.Text
     status                                      OperationRequirementAssistantStatus @default(pending)
-    statusReason                                String?
+    statusReason                                String? @db.Text
     assistantCrewLeader                         Boolean @default(false)
     attendanceStatus                            AttendanceStatus @default(pending)
 
+    // Relación con la cuenta general a la que pertenece el requerimiento
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("OperationRequirementAssistantMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    // Relación con la empresa a la que pertenece el requerimiento
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("CompanyToOperationRequirementAssistant", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+
     // Relación con el usuario 
     assistantId                                 String
-    assistant                                   Users @relation(fields: [assistantId], references: [id])
-    assistantName                               String
+    assistant                                   Users @relation(fields: [assistantId], references: [id], onDelete: Cascade)
+    assistantName                               String @db.VarChar(255)
 
     // Relación con los servicios completados (uno a muchos)
     completedServices                           AssistantCompletedService[] @relation("OperationRequirementToCompletedServices")
 
-    @@index([companyAccountId, assistantId, status, dateStartService, dateEndService])
+    @@index([masterCompanyAccountId, assistantId, status, dateStartService, dateEndService])
+    @@index([status, scheduleDate]) // Para consultas por estado y fecha programada
+    @@index([assistantId, status]) // Para consultas por auxiliar
 }
 
 // Modelo para almacenar los servicios completados por los auxiliares de operación.
 model AssistantCompletedService {
     id                                          String     @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
     dateStart                                   DateTime
     dateEnd                                     DateTime
-    observations                                String?
+    observations                                String? @db.Text
     status                                      OperationRequirementAssistantStatus @default(pending)
+
+    // Relación con la cuenta general a la que pertenece el servicio
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("AssistantCompletedServiceMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade) 
+
+    // Relación con la empresa a la que pertenece el servicio completado
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("AssistantCompletedService", fields: [accountCompanyId], references: [id], onDelete: Cascade)
 
     // Relación con el usuario que realizó la asistencia
     assistantId                                 String
-    assistant                                   Users      @relation("AssistantToCompletedServices", fields: [assistantId], references: [id])
-    assistantName                               String
+    assistant                                   Users @relation("AssistantToCompletedServices", fields: [assistantId], references: [id], onDelete: Cascade)
+    assistantName                               String @db.VarChar(255)
     // Relación con la solicitud de operación (opcional)
     operationRequirementId                      String?
-    operationRequirement                        OperationRequirementAssistant? @relation("OperationRequirementToCompletedServices", fields: [operationRequirementId], references: [id])
+    operationRequirement                        OperationRequirementAssistant? @relation("OperationRequirementToCompletedServices", fields: [operationRequirementId], references: [id], onDelete: SetNull)
     // Relación con el servicio de carga (opcional)
     cargoServiceId                              String?
-    cargoService                                OperationalServicesTeam? @relation("CompletedServiceToCargoService", fields: [cargoServiceId], references: [id])
+    cargoService                                OperationalServicesTeam? @relation("CompletedServiceToCargoService", fields: [cargoServiceId], references: [id], onDelete: SetNull)
     // Relación con la nómina (opcional)
     payrollId                                   String?
-    payroll                                     PayrollServiceAssistant? @relation("PayrollToCompletedServices", fields: [payrollId], references: [id])
-    payrollName                                 String?
+    payroll                                     PayrollServiceAssistant? @relation("PayrollToCompletedServices", fields: [payrollId], references: [id], onDelete: SetNull)
+    payrollName                                 String? @db.VarChar(255)
 
-    @@index([companyAccountId, assistantId, status, dateStart, dateEnd])
+    @@index([masterCompanyAccountId, assistantId, status, dateStart, dateEnd])
+    @@index([dateStart, dateEnd]) // Para reportes por fechas
+    @@index([assistantId, dateStart]) // Para consultas por auxiliar y fecha
 }
 
 // Modelo para almacenar los reportes de nómina de los auxiliares de operación.
 model PayrollServiceAssistant {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
     dateStart                                   DateTime
     dateEnd                                     DateTime
     totalServices                               Int
@@ -490,24 +590,31 @@ model PayrollServiceAssistant {
     totalOverdueServices                        Int
     totalScheduledServices                      Int
 
-    //Relación con el usuario que creo el reporte
+    //relación con la cuenta general a la que pertenece el reporte
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("PayrollServiceAssistantMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    // Relación con el usuario que creo el reporte
     userCreatorId                               String?
-    userCreatorName                             String?
-    //Relación con el assistantCompletedService
+    userCreatorName                             String? @db.VarChar(255)
+    // Relación con la cuenta a la que pertenece el reporte
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("PayrollServiceAssistant", fields: [accountCompanyId], references: [id], onDelete: Cascade)
+    
     assistantCompletedService                   AssistantCompletedService[] @relation("PayrollToCompletedServices")
     //Relación con los pagos de nómina
     payments                                    PaymentsServiceAssistant[] @relation("PayrollToPayments")
 
-
-    @@index([companyAccountId, userCreatorId, dateStart, dateEnd])
+    @@index([masterCompanyAccountId, userCreatorId, dateStart, dateEnd])
+    @@index([dateStart, dateEnd]) // Para consultas por rango de fechas
 }
 
 // Modelo para almacenar los pagos realizados por la empresa
 model Payments {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    number                                      String?
+    number                                      String? @db.VarChar(100)
     amount                                      Float
     dueDate                                     DateTime
     createdAt                                   DateTime @default(now())
@@ -520,23 +627,29 @@ model Payments {
     
     // Relación con el usuario que creo el pago
     userCreatorId                               String
-    userCreatorName                             String
+    userCreatorName                             String @db.VarChar(255)
 
-    //Relación con el company al que pertenece el pago
-    companyId                                   String?
-    companyName                                 String?
-    company                                     Companies? @relation("PaymentsCompany", fields: [companyId], references: [id])
+    // Relación con la cuenta general a la que pertenece el pago
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("PaymentsMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    //Relación con el accountCompany al que pertenece el pago
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("PaymentsCompany", fields: [accountCompanyId], references: [id], onDelete: Cascade)
     //Relación con el archivo adjunto al pago
     files                                       CloudFiles[] @relation("FilePayment")
     
-    @@index([userCreatorId, companyId, status, dueDate, createdAt])
+    @@index([userCreatorId, accountCompanyId, status, dueDate, createdAt])
+    @@index([status, dueDate]) // Para consultas de pagos vencidos
+    @@index([masterCompanyAccountId, status]) // Para consultas por empresa
+    @@index([type, status, dueDate]) // Para consultas por tipo de pago
 }
 
 model PaymentsServiceAssistant {
     id                                          String @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    number                                      String?
+    number                                      String? @db.VarChar(100)
     amount                                      Float
     dueDate                                     DateTime
     createdAt                                   DateTime @default(now())
@@ -549,84 +662,110 @@ model PaymentsServiceAssistant {
     
     // Relación con el usuario que creo el pago
     userCreatorId                               String
-    userCreatorName                             String
-    //Relación con el company al que pertenece el pago
-    companyId                                   String?
-    companyName                                 String?
-    company                                     Companies? @relation("PaymentsCompany", fields: [companyId], references: [id])
+    userCreatorName                             String @db.VarChar(255)
+
+    // Relación con la cuenta general a la que pertenece el pago
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("PaymentsServiceAssistantMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    //Relación con el accountCompany al que pertenece el pago
+    accountCompanyId                            String
+    accountCompanyName                          String @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("PaymentsCompany", fields: [accountCompanyId], references: [id], onDelete: Cascade)
     //Relación con el archivo adjunto al pago
     files                                       CloudFiles[] @relation("FilePaymentServiceAssistant")
     // Relación con el servicio de nómina del auxiliar
     payrollServiceId                            String?
-    payrollService                              PayrollServiceAssistant? @relation("PayrollToPayments", fields: [payrollServiceId], references: [id])
+    payrollService                              PayrollServiceAssistant? @relation("PayrollToPayments", fields: [payrollServiceId], references: [id], onDelete: SetNull)
 
-    @@index([userCreatorId, companyId, status, dueDate, createdAt])
+    @@index([userCreatorId, accountCompanyId, status, dueDate, createdAt])
+    @@index([status, dueDate]) // Para consultas de pagos vencidos de auxiliares
+    @@index([masterCompanyAccountId, status]) // Para consultas por empresa
+    @@index([type, status, dueDate]) // Para consultas por tipo de pago de auxiliares
 }
 
 // Modelo para almacenar los archivos en la nube
 model CloudFiles {
-    id                                          String   @id @default(uuid())
-    companyAccountId                            String
-    companyAccountName                          String
-    name                                        String
+    id                                          String @id @default(uuid())
+    name                                        String @db.VarChar(500)
     type                                        FileTypes @default(image)
-    url                                         String
-    fileExtension                               String
+    url                                         String @db.Text
+    fileExtension                               String @db.VarChar(10)
     size                                        Float
     createdAt                                   DateTime  @default(now())
-    updatedAt                                   DateTime?
-    index                                       Int
+    updatedAt                                   DateTime? @updatedAt
+    index                                       Int @default(0)
+
+    // Relación con la cuenta general
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("FilesAccountGeneralAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
+
+    // Relación con la cuenta a la que pertenece el archivo
+    accountCompanyId                            String?
+    accountCompanyName                          String? @db.VarChar(255)
+    accountCompany                              AccountCompanies? @relation("FilesAccount", fields: [accountCompanyId], references: [id], onDelete: SetNull)
 
     //Relación con la imagen del usuario
     userImageId                                 String? @unique
-    userImage                                   Users? @relation("ImageUser", fields: [userImageId], references: [id])
+    userImage                                   Users? @relation("ImageUser", fields: [userImageId], references: [imageId], onDelete: SetNull)
     //Relación con la imagen frontal del documento de identidad
     idDocumentFrontImage                        String? @unique
-    userDocumentFrontImage                      UserDocumentsValidation? @relation("IdDocumentFrontImage", fields: [idDocumentFrontImage], references: [id])
+    userDocumentFrontImage                      UserDocumentsValidation? @relation("IdDocumentFrontImage", fields: [idDocumentFrontImage], references: [id], onDelete: SetNull)
     //Relación con la imagen trasera del documento de identidad
     idDocumentBackImage                         String? @unique
-    userDocumentBackImage                       UserDocumentsValidation? @relation("IdDocumentBackImage", fields: [idDocumentBackImage], references: [id])
+    userDocumentBackImage                       UserDocumentsValidation? @relation("IdDocumentBackImage", fields: [idDocumentBackImage], references: [id], onDelete: SetNull)
     //Relación con la imagen del certificado Bancario
     userIdBankCertificationImage                String? @unique
-    userBankCertificationImage                  UserDocumentsValidation? @relation("BankCertificationImage", fields: [userIdBankCertificationImage], references: [id])
+    userBankCertificationImage                  UserDocumentsValidation? @relation("BankCertificationImage", fields: [userIdBankCertificationImage], references: [id], onDelete: SetNull)
     //Relación con el servicio de carga
-    cargoService                                OperationalServicesTeam? @relation("FilesCargoService", fields: [cargoServiceId], references: [id])
+    cargoService                                OperationalServicesTeam? @relation("FilesCargoService", fields: [cargoServiceId], references: [id], onDelete: SetNull)
     cargoServiceId                              String?
     // Relación con el usuario que subió el archivo
     userCreatorId                               String?
-    userCreatorName                             String?
+    userCreatorName                             String? @db.VarChar(255)
     // Relación con el pago de la empresa
     paymentId                                   String?
-    payment                                     Payments?  @relation("FilePayment", fields: [paymentId], references: [id])
+    payment                                     Payments?  @relation("FilePayment", fields: [paymentId], references: [id], onDelete: SetNull)
     // Relación con el pago de nómina del auxiliar
     paymentServiceAssistantId                   String?
-    paymentServiceAssistant                     PaymentsServiceAssistant? @relation("FilePaymentServiceAssistant", fields: [paymentServiceAssistantId], references: [id])
+    paymentServiceAssistant                     PaymentsServiceAssistant? @relation("FilePaymentServiceAssistant", fields: [paymentServiceAssistantId], references: [id], onDelete: SetNull)
     //Relación con el orderService
     orderServiceId                              String?
-    orderService                                OrderService? @relation("FileOrderService", fields: [orderServiceId], references: [id])
+    orderService                                OrderService? @relation("FileOrderService", fields: [orderServiceId], references: [id], onDelete: SetNull)
     
-    @@index([userCreatorId, paymentId, orderServiceId, cargoServiceId, companyAccountId, type, createdAt, name])
+    @@index([userCreatorId, paymentId, orderServiceId, cargoServiceId, accountCompanyId, masterCompanyAccountId, type, createdAt, name])
+    @@index([name]) // Para búsquedas por nombre
+    @@index([type, createdAt]) // Para filtros por tipo y fecha
+    @@index([userCreatorId, type]) // Para archivos por usuario y tipo
+    @@index([userImageId]) // Para consultas de imágenes de perfil
 }
 // Modelo para almacenar las notificaciones del sistema
 model Notifications {
     id                                          String @id @default(uuid())
-    notificationText                            String
+    notificationText                            String @db.Text
     isViewed                                    Boolean @default(false)
     createdAt                                   DateTime  @default(now())
 
     //Relación con la cuenta general de la compañía
-    companyAccountName                          String?
-    companyAccountId                            String
-    companyAccount                              AccountGeneralCompany? @relation("NotificationAccountGeneralCompany", fields: [companyAccountId], references: [id])
+    masterCompanyAccountId                      String
+    masterCompanyAccountName                    String? @db.VarChar(255)
+    masterCompanyAccount                        MasterCompanyAccount? @relation("NotificationsToMasterAccount", fields: [masterCompanyAccountId], references: [id], onDelete: Cascade)
     // Relación con el usuario que recibe la notificación
     userId                                      String
-    user                                        Users @relation("NotificationsUser", fields: [userId], references: [id])
+    user                                        Users @relation("NotificationsUser", fields: [userId], references: [id], onDelete: Cascade)
     // Relación con la empresa a la que pertenece la notificación
-    companyId                                   String?
-    company                                     Companies? @relation("NotificationsCompany", fields: [companyId], references: [id])
+    accountCompanyId                             String
+    accountCompanyName                           String @db.VarChar(255)
+    accountCompany                               AccountCompanies? @relation("NotificationsCompany", fields: [accountCompanyId], references: [id], onDelete: Cascade)
     //Relacion con la cuenta interna a la que pertenece la notificación
     internalAccountId                           String?
-    internalAccount                             InternalCompanyAccounts? @relation("NotificationsInternalAccount", fields: [internalAccountId], references: [id])
+    internalAccount                             InternalAccountCompanies? @relation("NotificationsInternalAccount", fields: [internalAccountId], references: [id], onDelete: SetNull)
+
+    @@index([userId, isViewed]) // Para notificaciones por usuario
+    @@index([masterCompanyAccountId, createdAt]) // Para notificaciones por empresa
+    @@index([isViewed, createdAt]) // Para notificaciones no vistas
 }
 
 enum UserType {

@@ -1,10 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
-import { AllExceptionsFilter } from './common/exceptions/http-exceptions.filter';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import { CustomExceptions } from './common/exceptions/custom-exceptions';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function main() {
-    const app = await NestFactory.create(AppModule);
+    const logger = new Logger('Bootstrap');
+    const port = process.env.PORT ? process.env.PORT : 8082;
+
+    const app = await NestFactory.create(AppModule, {
+        logger: ['error', 'warn', 'log', 'debug', 'verbose']
+    });
 
     app.setGlobalPrefix('api')
 
@@ -15,9 +21,18 @@ async function main() {
         })
     )
 
-    app.useGlobalFilters(new AllExceptionsFilter());
+    app.useGlobalFilters(new CustomExceptions());
 
-    await app.listen(process.env.PORT ? process.env.PORT : 8082);
+    const config = new DocumentBuilder()
+        .setTitle('Tarexa App')
+        .setDescription('Tarexa API description')
+        .setVersion('1.0')
+        .build();
+    const documentFactory = () => SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api', app, documentFactory);
+
+    await app.listen(port);
+    logger.log(`Application is running on: http://localhost:${port}`);
 }
 
 main();

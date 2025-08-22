@@ -1,6 +1,7 @@
 export const EnvConfiguration = () => ({
     port: process.env.PORT,
-    jwtSeed: process.env.JWT_SEED,
+    jwtSecret: process.env.JWT_SECRET,
+    jwtExpiration: process.env.JWT_EXPIRATION,
     mailerService: process.env.MAILER_SERVICE,
     mailerEmail: process.env.MAILER_EMAIL,
     mailerSecretKey: process.env.MAILER_SECRET_KEY,

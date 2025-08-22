@@ -1,34 +1,43 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Body, Controller, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import { CreateUserDto } from 'src/users/dto';
 import { AuthService } from './auth.service';
-import { CreateAuthDto } from './dto/create-auth.dto';
-import { UpdateAuthDto } from './dto/update-auth.dto';
+import { LoginUserDto } from './dto/auth.loginUser.dto';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
     constructor(private readonly authService: AuthService) { }
 
-    @Post()
-    create(@Body() createAuthDto: CreateAuthDto) {
-        return this.authService.create(createAuthDto);
+    @Post('register')
+    async register(
+        @Body() createUserDto: CreateUserDto
+    ) {
+        return this.authService.create(createUserDto);
     }
 
-    @Get()
-    findAll() {
-        return this.authService.findAll();
+    @Post('login')
+    async login(
+        @Body() loginUserDto: LoginUserDto
+    ) {
+        return this.authService.login(loginUserDto);
     }
 
-    @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.authService.findOne(+id);
+    @Post('refresh-token-expired')
+    @UseGuards(AuthGuard('jwt-refresh'))
+    async refreshTokenExpired(
+        @Request() req: any,
+    ) {
+        return this.authService.refreshToken(req.user);
     }
 
-    @Patch(':id')
-    update(@Param('id') id: string, @Body() updateAuthDto: UpdateAuthDto) {
-        return this.authService.update(+id, updateAuthDto);
-    }
+    @UseGuards(JwtAuthGuard)
 
-    @Delete(':id')
-    remove(@Param('id') id: string) {
-        return this.authService.remove(+id);
+    @Patch('reset-password')
+    async resetPassword(
+        @Query('email') email: string,
+        @Query('password') password: string
+    ) {
+        return this.authService.resetUserPassword(email, password);
     }
 }

@@ -1,32 +1,88 @@
 import { PartialType } from "@nestjs/mapped-types";
-import { Type } from "class-transformer";
-import { IsArray, IsEmail, IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
-import { CreateNotificationDto } from "src/notifications/dto/create-notification.dto";
+import { IsArray, IsBoolean, IsEmail, IsEnum, IsOptional, IsString } from "class-validator";
+import { CreateUserDto, UserType, UserStatus } from "./create-user.dto";
 
-// class KeyValuePair {
-//     @IsString()
-//     key: string;
-//     value: any;
-// };
-
-// export class UpdateUserDynamicDto {
-//     @IsArray()
-//     @ValidateNested({ each: true })
-//     @Type(() => KeyValuePair)
-//     updates: KeyValuePair[];
-// }
-
-export class UpdateUserDto extends PartialType(CreateNotificationDto) {
-
+export class UpdateUserDto extends PartialType(CreateUserDto) {
     @IsString()
     @IsOptional()
-    readonly name?: string;
-
+    readonly fullName?: string;
+    
+    @IsBoolean()
+    @IsOptional()
+    readonly isActive?: boolean;
+    
+    @IsString()
+    @IsOptional()
+    readonly documentIdentificationType?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly documentIdentificationNumber?: string;
+    
+    @IsEnum(UserType)
+    @IsOptional()
+    readonly type?: UserType;
+    
     @IsEmail()
     @IsOptional()
     readonly email?: string;
-
+    
+    @IsString()
+    @IsOptional()
+    readonly phoneNumber?: string;
+    
     @IsString()
     @IsOptional()
     readonly password?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly address?: string;
+    
+    @IsOptional()
+    readonly city?: any; // JSON field
+    
+    @IsOptional()
+    readonly state?: any; // JSON field
+    
+    @IsArray()
+    @IsString({ each: true })
+    @IsOptional()
+    readonly permissions?: string[];
+    
+    @IsEnum(UserStatus)
+    @IsOptional()
+    readonly status?: UserStatus;
+    
+    @IsString()
+    @IsOptional()
+    readonly firebaseTokenId?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly firebaseProviderName?: string;
+    
+    @IsBoolean()
+    @IsOptional()
+    readonly emailValidated?: boolean;
+    
+    @IsString()
+    @IsOptional()
+    readonly masterCompanyAccountId?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly masterCompanyAccountName?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly accountCompanyId?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly accountCompanyName?: string;
+    
+    @IsString()
+    @IsOptional()
+    readonly imageId?: string;
 }

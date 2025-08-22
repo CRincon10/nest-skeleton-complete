@@ -10,6 +10,8 @@ import { ConfigModule } from '@nestjs/config';
 import { EnvConfiguration } from './config/env.config';
 import { Prisma } from '@prisma/client';
 import { PrismaModule } from './prisma/prisma.module';
+import { CompanyAccountModule } from './companyaccount/companyaccount.module';
+import { MasterCompanyAccountModule } from './mastercompanyaccount/mastercompanyaccount.module';
 
 @Module({
     // imports: [UsersModule, PrismaModule],
@@ -23,7 +25,9 @@ import { PrismaModule } from './prisma/prisma.module';
         AuthModule, 
         PaymentsModule, 
         FilesModule, 
-        SeedModule
+        SeedModule, 
+        MasterCompanyAccountModule, 
+        CompanyAccountModule,
     ],
     controllers: [],
     providers: [],

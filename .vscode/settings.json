@@ -2,21 +2,37 @@
     "editor.tokenColorCustomizations": {
         "textMateRules": [
             {
+                // const, let, async, etc.
                 "scope": [
-                    "entity.name.type.class", // clases como PaymentsService
-                    "support.class", // tipos nativos como number
-                    "support.type", // tipos definidos
-                    "variable.other.readwrite.ts", // uso de tipos en variables
-                    "meta.type.annotation.ts", // parte derecha de anotaciones de tipo
-                    "meta.type.parameters.ts", // tipos en parámetros
-                    "entity.name.type.module.ts", // módulos importados
-                    "entity.name.type.namespace.ts", // nombres de namespace
-                    "meta.import.ts", // importaciones
-                    "meta.decorator.ts", // decoradores como @Injectable
-                    "storage.type.ts" // tipo 'class', 'interface', etc.
+                    "storage.type",
+                    "storage.modifier"
                 ],
                 "settings": {
-                    "foreground": "#FFCB6B"
+                    "foreground": "#C586C0" // morado
+                }
+            },
+            {
+                // Clases, Tipos, Métodos importados, funciones como findUnique
+                "scope": [
+                    "support.class",
+                    "support.type",
+                    "support.function",
+                    "entity.name.type.class",
+                    "entity.name.type",
+                    // "entity.name.function",
+                    "variable.other.readwrite",
+                    "meta.definition.variable.name",
+                    "meta.import",
+                    "meta.type.annotation",
+                    "meta.type.parameters",
+                    "meta.decorator",
+
+
+                    
+                    "entity.other.inherited-class"
+                ],
+                "settings": {
+                    "foreground": "#FFCB6B" // amarillo
                 }
             }
         ]
